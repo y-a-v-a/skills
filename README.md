@@ -92,6 +92,10 @@ Each skill is linked under its own name (e.g. `~/.claude/skills/html`), taken fr
 - **scan-secrets:** `node --test scan-secrets/tests/scan-secrets.test.js`
 - **codex skills:** `/codex-validate` from inside `codex-agent/` (hooks, wiring, CLI drift, live smoke tests).
 
+### 🔁 [Flow](./flow)
+
+- **`/flow`** — A guide and proxy for a "Ralph"-style throwaway-session workflow, where the entire durable project state lives in `PLAN.md` (spec), `TASKLIST.md` (work queue), and `PROCESS.md` (append-only journal). Each run rebuilds context from those files, does one bounded, verified unit of work, records it back to disk, and stops — so an agent can be run in a loop on fresh context. Modes: `init <description>` to bootstrap the files, `next` to execute one task, `status` for a read-only report, and `replan` to revise the spec. Emits a `FLOW:` stop signal so an outer loop knows when to halt.
+
 ## Author
 
 Vincent Bruijn · [vebruijn@gmail.com](mailto:vebruijn@gmail.com) · [Buy me a coffee ☕](https://buymeacoffee.com/y4v4)
