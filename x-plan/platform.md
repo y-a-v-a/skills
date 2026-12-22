@@ -59,8 +59,10 @@ a reply also has a price: few people get that far.
 [OpenTweet](https://opentweet.io/answers/does-x-penalize-links-2026),
 [Buffer](https://buffer.com/resources/links-on-x/)
 
-**Hashtags do little.** No reliable study shows that they add reach on X, and
-none shows that one or two do harm.
+**Hashtags do little.** No reliable study was found that shows they add reach on
+X. Common advice, Grok's included, is to use none, or one that joins an active
+conversation, and that several at the end of a post do harm. That harm is
+plausible but unmeasured.
 
 **Small accounts start low.** Buffer's study of 18.8 million posts puts the median
 post from a regular account under 100 impressions, and Premium accounts at about

@@ -333,8 +333,10 @@ For the parts that need judgment:
   Name an account or subreddit only if you verified that it exists and fits, or
   the user mentioned it. Say so if you couldn't check its self-promotion rules.
   Tag someone only if their work is in the project.
-- **Hashtags:** none by default, two at most, and only ones that people follow
-  for this subject.
+- **Hashtags:** none by default. Add one only if it connects the post to a
+  conversation that is active now, such as an event or a challenge, and name that
+  conversation in the plan. If you couldn't check that it's active, leave the
+  hashtag out. Never put a row of them at the end.
 
 Before you finish, reread the plan as a stranger who sees only post 1 and its
 visual. Would you stop, and would you understand it? Check every claim in the
