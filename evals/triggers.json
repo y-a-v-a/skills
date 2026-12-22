@@ -144,6 +144,20 @@
       "write a short blog post about Rust"
     ]
   },
+  "x-plan": {
+    "should_trigger": [
+      "I want to post this project on X, how should I present it?",
+      "come up with some hooks for a tweet about the font generator I just built",
+      "should I announce this repo on Twitter as a thread or a single post, and with what video?",
+      "here are ten of my old tweets, keep them as my tone of voice for future X posts"
+    ],
+    "should_not_trigger": [
+      "add twitter:card meta tags to my Next.js pages",
+      "write a script that posts to X through the API",
+      "write a launch announcement for our company blog",
+      "write a brand tone of voice guide for our support team"
+    ]
+  },
   "codex": {
     "should_not_trigger": [
       "refactor the authentication module to use async/await",
