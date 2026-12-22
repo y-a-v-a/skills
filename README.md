@@ -42,6 +42,10 @@ The repo also includes `codex-validate`, a project-local skill that tests the th
 
 - **`/social-preview`** — Create a 1280×640 GitHub social preview PNG (under 1 MB): several distinct concepts built around the project's real visual, procedural backgrounds (Metal on macOS, WebGL2 elsewhere), critique at full and half size, and iteration until you approve. Techniques are in [craft.md](./social-preview/craft.md); [explainer.html](./social-preview/explainer.html) covers the first version.
 
+### 📣 [X Plan](./x-plan)
+
+- **`/x-plan`** — Plan how to post the current project on X, written to `X_PLAN.md`: single post, short thread, or quote post; three curiosity hooks as complete first posts; a shot list for images and video; and a posting-day checklist. Hooks use only facts found in the project, each listed with its source. Writes in your own tone of voice if you paste older posts, or keep them in `~/.claude/x-voice.md` ([template](./x-plan/voice-template.md)). Plans and drafts, never posts. Dated platform facts are in [platform.md](./x-plan/platform.md).
+
 ### 🚀 [Ambitious](./ambitious)
 
 - **`/ambitious`** — Push a task toward its most ambitious worthwhile version, using Felix Rieseberg's [Altitude, Depth, and Range](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/) lenses. Challenges your framing and the agent's own undershooting, rewrites the ask, then works at the level you pick.
