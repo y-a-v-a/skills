@@ -94,6 +94,75 @@ test('never prints a secret value unmasked, in any output mode', () => {
   }
 });
 
+// Secrets that no rule reports, next to a line that one does. The scanner may
+// miss them, but its context lines must not print them.
+const MISSED = {
+  unquotedShort: j('Xk9', '$mPq2vL7wRt'),
+  quotedShort: j('hun', 'ter2'),
+  lettersOnly: j('sword', 'fish'),
+  passphrase: j('correct horse', ' battery staple'),
+  shellDefault: j('fall', 'back7'),
+  getenvDefault: j('dev', 'pass1'),
+  inComment: j('open', 'sesame'),
+  blockScalar: j('block', 'Value9'),
+  xmlText: j('xml', 'Pa55'),
+  base64: j('aHVu', 'dGVyMg=='),
+  secondInline: j('inl', 'ine42'),
+};
+
+test('context lines never print a secret that the rules missed', () => {
+  const near = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-secrets-near-'));
+  fs.writeFileSync(path.join(near, 'near.env'), [
+    `DB_PASS=${MISSED.unquotedShort}`,
+    `password = "${MISSED.quotedShort}"`,
+    `password: ${MISSED.lettersOnly}`,
+    `pass: "${MISSED.passphrase}"`,
+    `PW=\${PW:-${MISSED.shellDefault}}`,
+    `pw = os.getenv("PW", "${MISSED.getenvDefault}")`,
+    `AWS_ACCESS_KEY_ID=${SECRETS.aws}`,
+    `# the old one was ${MISSED.inComment}`,
+    'password: |',
+    `  ${MISSED.blockScalar}`,
+    `<password>${MISSED.xmlText}</password>`,
+    MISSED.base64,
+    `{ user: "kim", pin: "${MISSED.secondInline}" }`,
+  ].join('\n'));
+  try {
+    for (const flags of [['--context=20'], ['--json', '--context=20'], ['--all', '--context=20']]) {
+      const r = scan(near, ...flags);
+      assert.strictEqual(r.status, 1, r.stderr);
+      for (const [name, value] of Object.entries(MISSED)) {
+        assert.ok(!r.stdout.includes(value), `${name} leaked with ${flags.join(' ')}`);
+      }
+    }
+  } finally {
+    fs.rmSync(near, { recursive: true, force: true });
+  }
+});
+
+test('context lines still show what is needed to judge a finding', () => {
+  const near = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-secrets-useful-'));
+  const shown = [
+    'password: "${DB_PASSWORD}"',
+    'api_key: "{{ vault_api_key }}"',
+    'token = os.environ["API_TOKEN"]',
+    'secret: process.env.APP_SECRET,',
+    'debug: true',
+    '# example only, not real',
+    'DB2_PASS: "${DB2_PASS}"',
+  ];
+  fs.writeFileSync(path.join(near, 'useful.txt'), [...shown, `AWS_ACCESS_KEY_ID=${SECRETS.aws}`, 'region = "eu-west-1"', '( API_KEY=abc123xyz run --token=foo42 PIN_CODE = 991234 )'].join('\n'));
+  try {
+    const out = scan(near, '--context=20').stdout;
+    for (const line of shown) assert.ok(out.includes(line), `not shown: ${line}\n${out}`);
+    assert.ok(out.includes('AWS_ACCESS_KEY_ID=AKIA…(20 chars)'), out);
+    assert.ok(out.includes('region = "…(9 chars)"'), out);
+    assert.ok(out.includes('( API_KEY=… --token=… PIN_CODE = … )'), out);
+  } finally {
+    fs.rmSync(near, { recursive: true, force: true });
+  }
+});
+
 test('exits 0 on a clean directory', () => {
   const clean = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-secrets-clean-'));
   fs.writeFileSync(path.join(clean, 'README.md'), '# Nothing to see\n\nauthor: Jane Doe\n');

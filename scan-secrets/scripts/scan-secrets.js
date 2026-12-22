@@ -85,17 +85,60 @@ function captured(m) {
   return m.slice(1).find((g) => g !== undefined);
 }
 
-function maskLine(line, values) {
-  const all = new Set(values);
-  for (const rule of rules) {
-    for (const m of line.matchAll(new RegExp(rule.re.source, rule.re.flags))) {
-      const v = captured(m);
-      if (!v.startsWith('-----BEGIN')) all.add(v);
-    }
-  }
-  let out = line;
-  for (const v of [...all].sort((a, b) => b.length - a.length)) out = out.split(v).join(redact(v));
-  return out.replace(/[A-Za-z0-9+/=_-]{14,}/g, (m) => (/^[a-z_/.-]+$/.test(m) && !/\d/.test(m) ? m : redact(m)));
+// Context lines are masked by default. A rule can miss a secret, so "hide what a
+// rule recognizes" would print the missed ones. Only text that can't be a secret
+// is shown: the key, a reference to a value stored elsewhere, and plain words
+// that help to judge a finding ("example", "not real").
+const contextKey =
+  /^(\s*(?:[-*]\s+)?(?:(?:export|const|let|var|set|ENV|ARG)\s+)*)(["']?)([A-Za-z_$@/][\w.$@/-]*(?:\/:\w+)?)\2(\s*(?::=|=>|:|=(?!=|\s*$))\s*)(.*)$/;
+const reference = new RegExp(
+  `^(?:${[
+    String.raw`\$\{\{?\s*[A-Za-z_][\w.]*\s*\}?\}`,
+    String.raw`\$[A-Z_][A-Z0-9_]*`,
+    String.raw`\{\{\s*[A-Za-z_][\w.]*(?:\s*\|\s*[a-z_]+)*\s*\}\}`,
+    String.raw`(?:process\.env|import\.meta\.env|env|secrets|vars?|local|module|data)\.[A-Za-z_][\w.-]*`,
+    String.raw`(?:os\.environ|process\.env|ENV)\[["'][A-Za-z_]\w*["']\]`,
+    String.raw`(?:os\.getenv|os\.environ\.get|getenv|env)\(["'][A-Za-z_]\w*["']\)`,
+    String.raw`[Tt]rue|[Ff]alse|null|[Nn]one|nil|undefined`,
+    String.raw`changeme|change_me|example|placeholder|redacted|required|optional|string`,
+    String.raw`[|>][+-]?|[{[(]+`,
+  ].join('|')})$`,
+);
+const plainWords = new Set(
+  ('a an and are be change credential credentials default dev development do docs documentation dummy example examples fake ' +
+    'fixture fixtures fixme for from here in is it key keys local mock never no not of on only or password passwords placeholder ' +
+    'prod production real replace sample secret secrets see staging test testing tests the these this to todo token tokens use your').split(' '),
+);
+
+// A key in the middle of a line: OPENAI_API_KEY=…, --token=…, API_KEY = …
+const inlineKey = /^([("'{]*(?:-{1,2})?(?:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[A-Za-z_-]*(?:password|passwd|secret|token|api[_-]?key)[a-z_-]*)["']?)(?:([:=])(.*))?$/;
+
+function maskWords(text) {
+  return text
+    .replace(/\S+/g, (w, at) => {
+      if (/^(?:[{}()[\],;#/*<>-]+|[:=]|:=|=>)$/.test(w)) return w;
+      const key = w.match(inlineKey);
+      if (key && key[2]) return key[1] + key[2] + (key[3] && '…');
+      if (key && /^\s+(?:[:=]|:=|=>)\s/.test(text.slice(at + w.length))) return w;
+      const word = w.match(/^([A-Za-z]+)[.,:;)]?$/);
+      return word && plainWords.has(word[1].toLowerCase()) ? w : '…';
+    })
+    .replace(/…(?:\s+…)+/g, '…');
+}
+
+function maskLine(line, value) {
+  if (/^\s*-----(?:BEGIN|END) [A-Z ]+-----\s*$/.test(line)) return line;
+  const m = line.match(contextKey);
+  if (!m) return maskWords(line);
+  const [, prefix, quote, key, separator, rest] = m;
+  // "Xk9mPq=2v" on a line of its own looks like a key, so mask keys that mix
+  // letters and digits, but not DB2_PASS, s3.token, or key1.
+  const shownKey = /[a-z]\d+[A-Za-z]|\d[a-z]+[A-Z]|[A-Za-z0-9]{24,}/.test(key) ? redact(key) : key;
+  const [, literal, comment] = rest.match(/^(.*?)(\s+(?:#|\/\/)\s.*)?$/);
+  const [, q, inner, tail] = literal.match(/^(["'`]?)(.*?)\1([,;]?\s*)$/);
+  let masked = inner;
+  if (inner && !reference.test(inner)) masked = inner.includes(value) ? redact(value) : `…(${inner.length} chars)`;
+  return `${prefix}${quote}${shownKey}${quote}${separator}${q}${masked}${q}${tail}${maskWords(comment || '')}`;
 }
 
 function looksLikeRealSecret(value, quoted) {
@@ -183,7 +226,7 @@ function builtinScan(dir, files) {
             const from = Math.max(0, i - contextLines);
             finding.context = lines
               .slice(from, i + contextLines + 1)
-              .map((l, j) => `${String(from + j + 1).padStart(5)}${from + j === i ? '>' : ' '} ${l.length > maxLineLength ? '[long line skipped]' : maskLine(l, [value])}`);
+              .map((l, j) => `${String(from + j + 1).padStart(5)}${from + j === i ? '>' : ' '} ${l.length > maxLineLength ? '[long line skipped]' : maskLine(l, value)}`);
           }
           findings.push(finding);
         }

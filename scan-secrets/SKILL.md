@@ -33,8 +33,9 @@ Arguments provided: $ARGUMENTS
 The script masks every value (`AKIA…(20 chars)`). Keep it that way.
 
 - Never `cat`, `grep`, `sed`, or otherwise print a matched line unmasked. To
-  see context, rerun the script with `--context=N`; its context lines are
-  masked too.
+  see context, rerun the script with `--context=N`. It masks context lines by
+  default and shows only keys, references such as `${VAR}`, and a few plain
+  words, because the lines around a match can hold secrets that no rule caught.
 - Never put a value, or a partial value beyond the masked prefix the script
   shows, in a reply, file, ticket, commit, or message.
 - gitleaks always runs with `--redact` through the script. Do not run it
